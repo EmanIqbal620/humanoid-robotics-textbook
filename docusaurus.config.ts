@@ -2,6 +2,9 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
+import path from 'path';
+import fs from 'fs-extra';
+
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
@@ -14,7 +17,7 @@ const config: Config = {
   },
 
   // Set the production url of your site here
-  url: 'https://your-humanoid-robotics-book.example.com',
+  url: 'https://humanoid-robotics-textbook-zeta.vercel.app',
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: '/',
@@ -35,30 +38,77 @@ const config: Config = {
     locales: ['en'],
   },
 
-  presets: [
-    [
-      'classic',
-      {
-        docs: {
-          sidebarPath: './sidebars.ts',
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl:
-            'https://github.com/your-organization/humanoid-robotics-textbook/edit/main/',
-        },
-        blog: false, // Disable blog for textbook
-        theme: {
-          customCss: './src/css/custom.css',
-        },
-      } satisfies Preset.Options,
-    ],
+ presets: [
+  [
+    'classic',
+    {
+      docs: {
+        sidebarPath: './sidebars.ts',
+        editUrl:
+          'https://github.com/your-organization/humanoid-robotics-textbook/edit/main/',
+      },
+      blog: false,
+      theme: {
+        customCss: './src/css/custom.css',
+      },
+      sitemap: {
+        changefreq: 'weekly',
+        priority: 0.5,
+        ignorePatterns: ['/tags/**'],
+        
+      },
+    } satisfies Preset.Options,
   ],
+],
+
 
   themes: [
     // Add the Mermaid theme
     '@docusaurus/theme-mermaid',
   ],
 
+  plugins: [
+    // Custom plugin to serve sitemap during development
+    async function sitemapPlugin(context, options) {
+      return {
+        name: 'dev-sitemap-plugin',
+        configureWebpack(config, isServer, { getStyleLoaders }) {
+          return {
+            // Add webpack aliases or modifications if needed
+          };
+        },
+        async contentLoaded({ content, actions }) {
+          // This is called after content is loaded
+        },
+        async postBuild(props) {
+          // This is called after build
+        },
+        configureDevServer(app, server, { options }) {
+          // Serve sitemap.xml during development
+          app.get('/sitemap.xml', (req, res) => {
+            const sitemapPath = path.join(process.cwd(), 'build', 'sitemap.xml');
+
+            // Check if sitemap exists in build directory
+            if (fs.existsSync(sitemapPath)) {
+              // Serve the actual sitemap file if it exists
+              res.sendFile(sitemapPath);
+            } else {
+              // If sitemap doesn't exist in build folder, generate a minimal one for development
+              res.set('Content-Type', 'application/xml');
+              res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>http://localhost:3000/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>`);
+            }
+          });
+        },
+      };
+    },
+  ],
   themeConfig: {
     // Replace with your project's social card
     image: 'img/robotics-social-card.jpg',
